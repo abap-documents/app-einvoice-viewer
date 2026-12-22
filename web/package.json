@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "app-einvoice-viewer browser demo",
   "scripts": {
-    "build": "cd .. && node scripts/deps.mjs --web && cd web && webpack --mode production",
+    "build": "cd .. && node scripts/deps.mjs --web && cd web && webpack --mode production && node scripts/extras.mjs",
     "serve": "node scripts/serve.mjs",
     "test": "node scripts/smoke.mjs"
   },
@@ -16,6 +16,7 @@
     "html-webpack-plugin": "^5.6.8",
     "pako": "^3.0.3",
     "path-browserify": "^1.0.1",
+    "pdfjs-dist": "6.5.438",
     "playwright": "1.66.0",
     "process": "^0.11.10",
     "sql.js": "^1.14.2",
