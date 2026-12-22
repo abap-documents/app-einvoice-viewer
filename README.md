@@ -59,3 +59,7 @@ npm run serve
 The shared workflows check Standard ABAP 7.50 syntax, transpiled unit tests and Chromium. SAP runtime compatibility and physical output remain unverified.
 
 Use Invalid example to inspect a missing unit. Search filters only the displayed findings. Review PDF includes the full report. [Compare totals](https://abap-documents.github.io/app-einvoice-viewer/tools.html) uses the printed amount you enter alongside the extracted XML.
+
+### ABAP versions
+
+The compatibility workflow checks Cloud syntax and rewrites a copy for Standard ABAP 7.02. Run `npm ci && npm run prepare:deps && node scripts/compat.mjs` locally. Use the generated `702` branch with the corresponding [dependency revisions](.github/702.json) on older systems. Syntax checks do not verify SAP activation, UI5 runtime or platform-specific APIs.
