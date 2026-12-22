@@ -1,6 +1,7 @@
 CLASS z2ui5_cl_einv_viewer DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
+    DATA mv_filter TYPE string.
     DATA mv_status TYPE string.
     DATA mv_type TYPE string.
     TYPES: BEGIN OF ty_row,
@@ -38,6 +39,11 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
         IF client->check_on_init( ) OR event = `EXAMPLE`.
           example( ).
         ENDIF.
+        IF event = `INVALID`.
+          DATA(sample) = zabapdoc_cl_adoc_einv_demo=>invoice( ).
+          CLEAR sample-t_line[ 1 ]-unit.
+          raw = zabapdoc_cl_adoc_einv=>write( invoice = sample profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+        ENDIF.
         IF event = `UPLOAD`.
           IF strlen( mv_upload ) > 14000000.
             RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Choose a file smaller than 10 MB.`.
@@ -48,11 +54,30 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
         mv_type = `Success`.
         " Downloads always use the current input, even without a prior preview.
         refresh( ).
-        IF mv_type <> `Error`.
+        IF event = `REPORT`.
+          DATA(pdf) = zabapdoc_cl_adoc_pdf=>create( ).
+          DATA(layout) = NEW zabapdoc_cl_adoc_pdf_layout( pdf ).
+          layout->set_font( font = pdf->font( ) size = 10 ).
+          layout->text( `Invoice review / abap-einvoice rules` )->text( mv_header )->text( mv_status )->text( mv_totals )->text( |Due { mv_due } { mv_unit }| ).
+          LOOP AT mt_findings INTO DATA(f).
+            layout->text( |{ f-severity } { f-rule } { f-term } { f-path }| )->text( f-text ).
+          ENDLOOP.
+          layout->finish( ).
+          download( content = pdf->render( ) mime = `application/pdf` filename = `review.pdf` ).
+        ENDIF.
+        IF raw IS NOT INITIAL.
           IF event = `XML`.
             download( content = raw
                       mime = `application/xml` filename = `invoice.xml` ).
           ENDIF.
+        ENDIF.
+        IF mv_filter IS NOT INITIAL.
+          LOOP AT mt_findings INTO DATA(hit).
+            DATA(search) = |{ hit-severity } { hit-rule } { hit-term } { hit-path } { hit-text }|.
+            IF search NS mv_filter.
+              DELETE mt_findings.
+            ENDIF.
+          ENDLOOP.
         ENDIF.
       CATCH cx_root INTO DATA(error).
         mv_type = `Error`.
@@ -163,12 +188,17 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
         )->a( n = `text` v = `Invoice XML`
         )->a( n = `press` v = client->_event( `XML` )
         )->a( n = `icon` v = `sap-icon://download` ).
+    bar->tag( `Button` )->a( n = `text` v = `Invalid example` )->a( n = `press` v = client->_event( `INVALID` ) ).
+    bar->tag( `Button` )->a( n = `text` v = `Review PDF` )->a( n = `press` v = client->_event( `REPORT` ) ).
     bar->tag( `ToolbarSpacer` ).
     bar->tag( `Button`
         )->a( n = `text` v = `Validate`
         )->a( n = `press` v = client->_event( `RUN` )
         )->a( n = `icon` v = `sap-icon://refresh`
         )->a( n = `type` v = `Emphasized` ).
+    bar->tag( `Link` )->a( n = `text` v = `Studio` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` )->a( n = `target` v = `_blank` ).
+    bar->tag( `Link` )->a( n = `text` v = `Docs` )->a( n = `href` v = `https://abap-documents.github.io/docs/` )->a( n = `target` v = `_blank` ).
+    bar->tag( `Link` )->a( n = `text` v = `Compare totals` )->a( n = `href` v = `https://abap-documents.github.io/app-einvoice-viewer/tools.html` )->a( n = `target` v = `_blank` ).
     body = page->ele( `VBox`
         )->a( n = `class` v = `sapUiResponsiveContentPadding` ).
     body->tag( `MessageStrip`
@@ -212,9 +242,10 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
     left->tag( `Text`
         )->a( n = `text` v = client->_bind( mv_totals )
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
+    right->tag( `SearchField` )->a( n = `value` v = client->_bind( mv_filter ) )->a( n = `placeholder` v = `Severity, rule, term or path` )->a( n = `search` v = client->_event( `RUN` ) ).
     list = right->ele( `Table`
         )->a( n = `items` v = client->_bind( mt_findings )
-        )->a( n = `noDataText` v = `No findings for the current XML`
+        )->a( n = `noDataText` v = `No matching findings`
         )->a( n = `growing` v = `true`
         )->a( n = `growingThreshold` v = `30` ).
     node = list->ele( `columns` ).

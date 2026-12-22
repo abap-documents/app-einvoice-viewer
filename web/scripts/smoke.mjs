@@ -26,6 +26,13 @@ try {
   assert.equal(file.suggestedFilename(), "invoice.xml");
   const content = await fs.readFile(await file.path());
   assert.ok(content.includes("Invoice"), "Unexpected export content");
+  const [report]=await Promise.all([page.waitForEvent("download"),click("Review PDF")]);
+  assert.ok((await fs.readFile(await report.path())).includes("%PDF"));
+  await click("Invalid example");
+  await page.getByText(/3 items . [1-9]/).first().waitFor();
+  await page.goto(url+"tools.html");
+  await page.setInputFiles("#xml",{name:"invoice.xml",mimeType:"application/xml",buffer:content});
+  await page.locator("#amount").filter({hasText:"XML ·"}).waitFor();
   assert.deepEqual(failures, []);
   console.log(url, file.suggestedFilename(), content.length, "bytes");
 } catch (error) {

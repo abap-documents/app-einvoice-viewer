@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare totals · ABAP Documents</title>
+<link rel="stylesheet" href="tools.css">
+<header><a href="/app-document-studio/">ABAP Documents</a> &nbsp; / &nbsp; <a href="./">abap2UI5 app</a> &nbsp; / &nbsp; <a href="/docs/">Guides</a></header>
+<main><h1>Compare totals</h1>
+<p>Select a trusted PDF and the XML extracted with Invoice XML. Enter the amount due shown on the PDF to compare it with the XML in the same currency. This manual comparison does not certify the invoice.</p>
+<div class="grid"><section><label>PDF <input type="file" id="pdf" accept=".pdf"></label><iframe title="Invoice PDF" id="view" width="100%" height="600"></iframe></section>
+<section><label>XML <input type="file" id="xml" accept=".xml"></label><h2 id="amount">Select XML</h2><label>Printed amount due <input id="printed" inputmode="decimal"></label><output id="diff"></output><textarea readonly id="source" rows="23" aria-label="XML source"></textarea></section></div>
+<p role="status" id="status"></p></main>
+<script type="module" src="tools.js"></script></html>
