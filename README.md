@@ -75,3 +75,9 @@ Compare line IDs, quantities and net amounts in English or German. Return proces
 Use Preview or another editor action before choosing Return snapshot to Studio. The browser sends the latest processed field values back to the same tab, not an uploaded file. Save a project revision there. The standalone editor never creates a return transfer.
 
 Use the comparison tool with reviewed ID, quantity and net amount rows. For a trusted scan install Poppler and Tesseract locally and run `python3 web/tools/ocr.py summary.pdf`. The helper prints proposed rows for Studio-style summaries. Review every row against the original before pasting. It does not infer currencies, units or missing rows. No OCR service receives your files.
+
+## 0.4.0
+
+Add a bilingual tools menu, navigation between editors and local text undo and redo.
+
+Use Alt+M to open the menu. Alt+Z and Alt+Y step through the last 50 text input events on still-mounted fields. Re-rendered controls, files and server actions are outside that history. Process the edited data with Preview before returning to Studio. Menu links open separate tabs.
