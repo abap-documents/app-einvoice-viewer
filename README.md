@@ -1,5 +1,7 @@
 # E-Invoice Viewer
 
+[Open the browser demo](https://abap-documents.github.io/app-einvoice-viewer/) · No SAP login required. Reload to reset the example.
+
 Upload a CII or UBL XML file, or a ZUGFeRD / Factur-X PDF with one
 recognizable invoice attachment. Read the parties, line items and totals.
 Review the rule, severity, business term and field path of each finding.
@@ -31,3 +33,21 @@ the revisions in [.github/upstream.json](.github/upstream.json) under
 `.deps`, check Standard ABAP 7.50 syntax and UI5 controls, and run the
 app's ABAP Unit tests on the transpiled framework. Run `npm run test:unit`
 to repeat just the ABAP tests.
+
+## Browser demo
+
+The [PDF editor](https://github.com/abap-documents/app-pdf-form-editor) provides
+the browser bootstrap and webpack configuration (MIT, see web/LICENSE).
+The ABAP runs in the tab using an in-memory database. OpenUI5 loads from
+its CDN. Use sample data and download any results before refreshing.
+
+With Node.js 22 and Git installed, run the following from the repository root.
+
+```sh
+cd web
+npm ci
+npm run build
+npx playwright install chromium
+npm test
+npm run serve
+```
