@@ -7,5 +7,10 @@
 <p>Select a trusted PDF and the XML extracted with Invoice XML. Enter the amount due shown on the PDF to compare it with the XML in the same currency. This manual comparison does not certify the invoice.</p>
 <div class="grid"><section><label>PDF <input type="file" id="pdf" accept=".pdf"></label><button id="read">Read amount from text</button><p>Review the proposed amount and currency manually. No OCR.</p><iframe title="Invoice PDF" id="view" width="100%" height="600"></iframe></section>
 <section><label>XML <input type="file" id="xml" accept=".xml"></label><h2 id="amount">Select XML</h2><label>Printed amount due <input id="printed" inputmode="decimal"></label><output id="diff"></output><button id="json" disabled>Download JSON</button><p id="duplicate"></p><textarea readonly id="source" rows="23" aria-label="XML source"></textarea></section></div>
+<section><h2>Positions · Positionen</h2>
+<p>Check suggested text before comparing. One row per invoice line, formatted as ID;quantity;net. Automatic extraction supports the Studio order summary. Use the <a href="ocr.py" download>offline OCR helper</a> for trusted scans and paste the reviewed rows.</p>
+<textarea id="reference" aria-label="Reference lines" rows="6"></textarea>
+<select aria-label="Language" id="language"><option>English</option><option>Deutsch</option></select>
+<button id="linecheck">Compare lines</button> <pre id="result"></pre></section>
 <p role="status" id="status"></p></main>
 <script type="module" src="tools.js"></script></html>

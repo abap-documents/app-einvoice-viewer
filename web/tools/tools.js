@@ -5,9 +5,9 @@ function download(name,data) {
  a.download=name; a.href=URL.createObjectURL(new Blob([data]));
  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 }
-let url,due;
+let url,due,model;
 el("pdf").onchange=async e=>{
- const file=e.target.files[0];el("view").src="about:blank";el("printed").value="";compare();
+ el("reference").value="";el("result").textContent="";const file=e.target.files[0];el("view").src="about:blank";el("printed").value="";compare();
  if(url)URL.revokeObjectURL(url);
  if(!file||file.type!=="application/pdf"||await file.slice(0,5).text()!=="%PDF-")return say("Choose a PDF.");
  url=URL.createObjectURL(file);el("view").src=url;
@@ -24,7 +24,7 @@ function compare(){
 }
 el("printed").oninput=compare;
 el("xml").onchange=async e=>{
- el("json").disabled=true;el("duplicate").textContent="";due=undefined;compare();el("source").value="";el("amount").textContent="No amount";
+ model=null;el("result").textContent="";el("json").disabled=true;el("duplicate").textContent="";due=undefined;compare();el("source").value="";el("amount").textContent="No amount";
  const file=e.target.files[0];if(!file||file.size>10000000)return say("Choose XML under 10 MB.");
  const data=await file.text();
  if(/<!DOCTYPE/i.test(data))return say("Unsupported document type.");
@@ -43,10 +43,11 @@ el("xml").onchange=async e=>{
    currency:amount.getAttribute("currencyID")||valueOf(doc,"InvoiceCurrencyCode","DocumentCurrencyCode"),
    amountDue:value,
    lines:["InvoiceLine","CreditNoteLine","IncludedSupplyChainTradeLineItem"].flatMap(n=>find(n).map(line=>({
-     name:valueOf(line,"Name"),quantity:valueOf(line,"InvoicedQuantity","CreditedQuantity","BilledQuantity"),
+     id:valueOf(line,"LineID","ID"),name:valueOf(line,"Name"),quantity:valueOf(line,"InvoicedQuantity","CreditedQuantity","BilledQuantity"),
      net:valueOf(line,"LineExtensionAmount","LineTotalAmount")
    })))
  };
+ model=invoice;
  if(invoice.id&&invoice.seller){
    const key=JSON.stringify([invoice.seller,invoice.id]);
    if(seen.has(key))el("duplicate").textContent="Possible duplicate — same supplier and invoice ID in this tab.";
@@ -68,17 +69,56 @@ el("read").onclick=async()=>{
   task.onPassword=()=>task.destroy();
   const doc=await task.promise;
   if(doc.numPages>30)throw Error();
-  const values=[];
+  const values=[],rows=[];
   for(let i=1;i<=doc.numPages;i++){
    const content=await (await doc.getPage(i)).getTextContent();
+   const raw=content.items.map(x=>x.str+(x.hasEOL?"\n":" ")).join("");
+   rows.push(...parseLines(raw));
    const text=content.items.map(x=>x.str).join(" ");
    for(const match of text.matchAll(/\b(?:amount due|zahlbetrag|zu zahlen)\s*[:=]?\s*(?:EUR|€)?\s*(-?(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2})(?!\d)/gi)){
     const v=match[1];
     values.push(v.slice(0,-3).replace(/[.,]/g,"")+"."+v.slice(-2));
    }
   }
+  if(rows.length&&file===el("pdf").files[0])el("reference").value=rows.join("\n");
   if(values.length!==1||file!==el("pdf").files[0])throw Error();
   el("printed").value=values[0];compare();say("Check amount and currency against the original PDF.");
  }catch{say("No unique amount found. Use manual entry (10 MB, 30 pages, unencrypted PDF with text).")}
  finally{await task?.destroy()}
+};
+function parseLines(raw){
+ return raw.split(/\r?\n/).flatMap(line=>{
+  const hit=/^\s*([\w.-]+)\s+.+?\s+x\s+([\d.,]+)\s+(-?\d+[.,]\d{2})\s+[A-Z]{3}\s*$/.exec(line);
+  return hit?[hit.slice(1).join(";")]:[];
+ });
+}
+el("reference").oninput=()=>el("result").textContent="";
+el("linecheck").onclick=()=>{
+ const de=el("language").value==="Deutsch",out=el("result");
+ const t=(en,ger)=>de?ger:en;
+ if(!model||!model.lines.length||!el("reference").value.trim()||el("reference").value.length>100000){
+   out.textContent=t("Load XML and reference lines.","XML und Vergleichspositionen laden.");return;
+ }
+ const problems=[],indexed=new Map(),seen=new Set();
+ const quantity=raw=>{
+   const s=raw.trim().replace(",",".");
+   return /^-?\d+(?:\.\d+)?$/.test(s)?s.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"").replace(/^0+(?=\d)/,""):null;
+ };
+ for(const row of model.lines){
+   if(!row.id||indexed.has(row.id))problems.push(t("Missing or repeated XML ID","Fehlende oder doppelte XML-ID")+" "+row.id);
+   indexed.set(row.id,row);
+ }
+ for(const line of el("reference").value.trim().split(/\r?\n/)){
+   const parts=line.split(";").map(v=>v.trim()),[id,q,value]=parts;
+   if(parts.length!==3||!id||seen.has(id)||quantity(q)==null||cents(value)==null){
+     problems.push(t("Invalid or repeated row","Ungültige oder doppelte Zeile")+" "+line);continue;
+   }
+   seen.add(id);
+   const item=indexed.get(id);
+   if(!item){problems.push(id+" · "+t("Missing in XML","fehlt im XML"));continue}
+   if(quantity(q)!==quantity(item.quantity))problems.push(id+" · "+t("Quantity","Menge")+" "+q+" → "+item.quantity);
+   if(cents(value)!==cents(item.net))problems.push(id+" · "+t("Net amount","Nettobetrag")+" "+value+" → "+item.net);
+ }
+ for(const id of indexed.keys())if(!seen.has(id))problems.push(id+" · "+t("Missing in reference","fehlt in der Referenz"));
+ out.textContent=problems.join("\n")||t("IDs, quantities and net amounts agree. Check currency and units separately.","IDs, Mengen und Nettobeträge stimmen überein. Währung und Einheiten separat prüfen.");
 };
