@@ -37,6 +37,11 @@ try {
   await page.selectOption("#language","Deutsch");
   await click("Compare lines");
   assert.match(await page.locator("#result").innerText(),/Nettobetrag|fehlt/);
+  await page.evaluate(app => sessionStorage.setItem("adoc.transfer." + app, JSON.stringify({
+    project: {name: "Smoke"}, title: "Smoke", buyer: "Example", number: "42", rows: "Pump;2;", source: "Hello", until: Date.now()+60000
+  })), "z2ui5_cl_einv_viewer");
+  await page.goto(url, {waitUntil: "domcontentloaded"});
+  await page.getByText("Return snapshot to Studio", {exact:true}).waitFor({timeout:90000});
   assert.deepEqual(failures, []);
   console.log(url, file.suggestedFilename(), content.length, "bytes");
 } catch (error) {

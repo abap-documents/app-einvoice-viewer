@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.1
+
+Mount the Studio return button after UI5 document replacement. Check the button after a project transfer in Chromium.
+
 ## 0.3.0
 
 Compare line IDs, quantities and net amounts in English or German. Return processed editor fields to the originating Studio project.
