@@ -9,7 +9,7 @@ CLASS z2ui5_cl_einv_viewer DEFINITION PUBLIC FINAL CREATE PUBLIC.
              quantity TYPE string,
              amount TYPE string,
            END OF ty_row.
-    DATA mt_items TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+    DATA mt_items TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
     DATA mt_findings TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
     DATA mv_header TYPE string.
     DATA mv_seller TYPE string.
@@ -34,14 +34,24 @@ ENDCLASS.
 CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
     me->client = client.
-    DATA(event) = client->get_event( ).
+    DATA event TYPE string.
+    event = client->get_event( ).
     TRY.
-        IF client->check_on_init( ) OR event = `EXAMPLE`.
+        IF client->check_on_init( ) IS NOT INITIAL OR event = `EXAMPLE`.
           example( ).
         ENDIF.
         IF event = `INVALID`.
-          DATA(sample) = zabapdoc_cl_adoc_einv_demo=>invoice( ).
-          CLEAR sample-t_line[ 1 ]-unit.
+          DATA sample TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+          sample = zabapdoc_cl_adoc_einv_demo=>invoice( ).
+          FIELD-SYMBOLS <temp3> LIKE LINE OF sample-t_line.
+          DATA temp4 LIKE sy-tabix.
+          temp4 = sy-tabix.
+          READ TABLE sample-t_line INDEX 1 ASSIGNING <temp3>.
+          sy-tabix = temp4.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          CLEAR <temp3>-unit.
           raw = zabapdoc_cl_adoc_einv=>write( invoice = sample profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
         ENDIF.
         IF event = `UPLOAD`.
@@ -55,11 +65,14 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
         " Downloads always use the current input, even without a prior preview.
         refresh( ).
         IF event = `REPORT`.
-          DATA(pdf) = zabapdoc_cl_adoc_pdf=>create( ).
-          DATA(layout) = NEW zabapdoc_cl_adoc_pdf_layout( pdf ).
+          DATA pdf TYPE REF TO zabapdoc_cl_adoc_pdf.
+          pdf = zabapdoc_cl_adoc_pdf=>create( ).
+          DATA layout TYPE REF TO zabapdoc_cl_adoc_pdf_layout.
+          CREATE OBJECT layout TYPE zabapdoc_cl_adoc_pdf_layout EXPORTING PDF = pdf.
           layout->set_font( font = pdf->font( ) size = 10 ).
           layout->text( `Invoice review / abap-einvoice rules` )->text( mv_header )->text( mv_status )->text( mv_totals )->text( |Due { mv_due } { mv_unit }| ).
-          LOOP AT mt_findings INTO DATA(f).
+          DATA f LIKE LINE OF mt_findings.
+          LOOP AT mt_findings INTO f.
             layout->text( |{ f-severity } { f-rule } { f-term } { f-path }| )->text( f-text ).
           ENDLOOP.
           layout->finish( ).
@@ -72,14 +85,17 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
           ENDIF.
         ENDIF.
         IF mv_filter IS NOT INITIAL.
-          LOOP AT mt_findings INTO DATA(hit).
-            DATA(search) = |{ hit-severity } { hit-rule } { hit-term } { hit-path } { hit-text }|.
+          DATA hit LIKE LINE OF mt_findings.
+          LOOP AT mt_findings INTO hit.
+            DATA search TYPE string.
+            search = |{ hit-severity } { hit-rule } { hit-term } { hit-path } { hit-text }|.
             IF search NS mv_filter.
               DELETE mt_findings.
             ENDIF.
           ENDLOOP.
         ENDIF.
-      CATCH cx_root INTO DATA(error).
+        DATA error TYPE REF TO cx_root.
+      CATCH cx_root INTO error.
         mv_type = `Error`.
         mv_status = error->get_text( ).
         CLEAR: raw, mv_header, mv_seller, mv_buyer, mv_due, mv_unit, mv_totals, mt_findings, mt_items, mv_xml.
@@ -95,32 +111,57 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
 
   METHOD refresh.
     CLEAR: mt_items, mt_findings.
-    DATA(invoice) = zabapdoc_cl_adoc_einv=>read( raw ).
+    DATA invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    invoice = zabapdoc_cl_adoc_einv=>read( raw ).
     mt_findings = zabapdoc_cl_adoc_einv=>validate( raw ).
     mv_xml = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( raw ).
-    mv_header = |{ COND string( WHEN invoice-type_code = `381` THEN `Credit note` ELSE `Invoice` ) } { invoice-number } / { invoice-issue_date DATE = ISO }|.
+    DATA temp5 TYPE string.
+    IF invoice-type_code = `381`.
+      temp5 = `Credit note`.
+    ELSE.
+      temp5 = `Invoice`.
+    ENDIF.
+    mv_header = |{ temp5 } { invoice-number } / { invoice-issue_date DATE = ISO }|.
     mv_seller = invoice-seller-name.
     mv_buyer = invoice-buyer-name.
     mv_due = |{ invoice-totals-due DECIMALS = 2 }|.
     mv_unit = invoice-currency.
     mv_totals = |Net { invoice-totals-net_total DECIMALS = 2 } / VAT { invoice-totals-vat_total DECIMALS = 2 } / Gross { invoice-totals-gross_total DECIMALS = 2 } { invoice-currency }|.
-    LOOP AT invoice-t_line INTO DATA(item).
-      INSERT VALUE #( item = |{ item-id }  { item-name }|
-                      quantity = |{ item-quantity STYLE = SIMPLE } { item-unit }|
-                      amount = |{ item-net_amount DECIMALS = 2 } { invoice-currency }| ) INTO TABLE mt_items.
+    DATA item LIKE LINE OF invoice-t_line.
+    LOOP AT invoice-t_line INTO item.
+      DATA temp6 TYPE z2ui5_cl_einv_viewer=>ty_row.
+      CLEAR temp6.
+      temp6-item = |{ item-id }  { item-name }|.
+      temp6-quantity = |{ item-quantity STYLE = SIMPLE } { item-unit }|.
+      temp6-amount = |{ item-net_amount DECIMALS = 2 } { invoice-currency }|.
+      INSERT temp6 INTO TABLE mt_items.
     ENDLOOP.
-    DATA(errors) = 0.
+    DATA errors TYPE i.
+    errors = 0.
     LOOP AT mt_findings TRANSPORTING NO FIELDS WHERE severity = `ERROR`.
       errors = errors + 1.
     ENDLOOP.
-    mv_type = COND #( WHEN errors > 0 THEN `Error` WHEN mt_findings IS NOT INITIAL THEN `Warning` ELSE `Success` ).
+    DATA temp7 TYPE string.
+    IF errors > 0.
+      temp7 = `Error`.
+    ELSEIF mt_findings IS NOT INITIAL.
+      temp7 = `Warning`.
+    ELSE.
+      temp7 = `Success`.
+    ENDIF.
+    mv_type = temp7.
     mv_status = |{ lines( mt_items ) } items / { errors } errors / { lines( mt_findings ) - errors } warnings (abap-einvoice rules)|.
   ENDMETHOD.
 
   METHOD download.
-    DATA(uri) = |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }|.
+    DATA uri TYPE string.
+    uri = |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }|.
+    DATA temp8 TYPE string_table.
+    CLEAR temp8.
+    INSERT uri INTO TABLE temp8.
+    INSERT filename INTO TABLE temp8.
     client->follow_up_action( val = z2ui5_if_client=>cs_event-download_b64_file
-                              t_arg = VALUE string_table( ( uri ) ( filename ) ) ).
+                              t_arg = temp8 ).
   ENDMETHOD.
 
   METHOD invoice_xml.
@@ -130,8 +171,10 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
       result = content.
       RETURN.
     ENDIF.
-    DATA(attachments) = zabapdoc_cl_adoc_pdf_reader=>attachments( content ).
-    LOOP AT attachments INTO DATA(attachment).
+    DATA attachments TYPE zabapdoc_cl_adoc_pdf_reader=>ty_t_attachment.
+    attachments = zabapdoc_cl_adoc_pdf_reader=>attachments( content ).
+    DATA attachment LIKE LINE OF attachments.
+    LOOP AT attachments INTO attachment.
       TRY.
           zabapdoc_cl_adoc_einv=>read( attachment-content ).
         CATCH zabapdoc_cx_adoc_einv_error.
