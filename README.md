@@ -18,8 +18,8 @@ own package. The links point to the revisions used for verification.
 
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
 - [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
-- [abap-einvoice](https://github.com/abap-documents/abap-einvoice/tree/b1ec7424f8645513ccf466810c497937ca870951)
-- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/e4b918752381bdd4ea283829914822ae45dd4fc0)
+- [abap-einvoice](https://github.com/abap-documents/abap-einvoice/tree/288297592800784e25571c2d1a8ca217858141eb)
+- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/8d6cb3a72404c693c792ce91aa4be02f9ce516f6)
 
 Open `?app_start=z2ui5_cl_einv_viewer` on your abap2UI5 endpoint.
 Choose **Example** to replace the current work with the sample. Edits live
@@ -67,3 +67,11 @@ The compatibility workflow checks Cloud syntax and rewrites a copy for Standard 
 Open this editor from a [Studio project](https://abap-documents.github.io/app-document-studio/projects.html) on the same origin. The editor consumes the transfer once in the same tab. Use synthetic data only. Return to Studio to change the source project.
 
 Read labeled PDF totals locally, export structured XML data and flag repeated supplier references. [Tools](https://abap-documents.github.io/app-einvoice-viewer/tools.html)
+
+## 0.3.0
+
+Compare line IDs, quantities and net amounts in English or German. Return processed editor fields to the originating Studio project.
+
+Use Preview or another editor action before choosing Return snapshot to Studio. The browser sends the latest processed field values back to the same tab, not an uploaded file. Save a project revision there. The standalone editor never creates a return transfer.
+
+Use the comparison tool with reviewed ID, quantity and net amount rows. For a trusted scan install Poppler and Tesseract locally and run `python3 web/tools/ocr.py summary.pdf`. The helper prints proposed rows for Studio-style summaries. Review every row against the original before pasting. It does not infer currencies, units or missing rows. No OCR service receives your files.

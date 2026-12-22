@@ -33,6 +33,10 @@ try {
   await page.goto(url+"tools.html");
   await page.setInputFiles("#xml",{name:"invoice.xml",mimeType:"application/xml",buffer:content});
   await page.locator("#amount").filter({hasText:"XML ·"}).waitFor();
+  await page.fill("#reference","1;2;450.00");
+  await page.selectOption("#language","Deutsch");
+  await click("Compare lines");
+  assert.match(await page.locator("#result").innerText(),/Nettobetrag|fehlt/);
   assert.deepEqual(failures, []);
   console.log(url, file.suggestedFilename(), content.length, "bytes");
 } catch (error) {
