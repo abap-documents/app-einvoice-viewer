@@ -1,2 +1,53 @@
-# app-einvoice-viewer
-View, read and validate electronic invoices – XRechnung, ZUGFeRD and Factur-X
+# E-Invoice Viewer
+
+[Open the browser demo](https://abap-documents.github.io/app-einvoice-viewer/) · No SAP login required. Reload to reset the example.
+
+Upload a CII or UBL XML file, or a ZUGFeRD / Factur-X PDF with one
+recognizable invoice attachment. Read the parties, line items and totals.
+Review the rule, severity, business term and field path of each finding.
+Download extracts the original XML bytes even for invoices with rule errors.
+Validation uses abap-einvoice's rules. PDF appearance and PDF/A conformance
+are outside this viewer. The XML overview is for UTF-8 files.
+
+![Example screen](docs/example.png)
+
+## Run in SAP
+
+Install the following dependencies with abapGit, then this repository in its
+own package. The links point to the revisions used for verification.
+
+- [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
+- [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
+- [abap-einvoice](https://github.com/abap-documents/abap-einvoice/tree/b1ec7424f8645513ccf466810c497937ca870951)
+- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/e4b918752381bdd4ea283829914822ae45dd4fc0)
+
+Open `?app_start=z2ui5_cl_einv_viewer` on your abap2UI5 endpoint.
+Choose **Example** to replace the current work with the sample. Edits live
+in the current app session. Download your work before leaving. Uploaded files
+are processed on your ABAP system. Use trusted inputs only.
+
+## Development
+
+Run `npm ci` and `npm test` with Node.js 22 and Git. The scripts fetch
+the revisions in [.github/upstream.json](.github/upstream.json) under
+`.deps`, check Standard ABAP 7.50 syntax and UI5 controls, and run the
+app's ABAP Unit tests on the transpiled framework. Run `npm run test:unit`
+to repeat just the ABAP tests.
+
+## Browser demo
+
+The [PDF editor](https://github.com/abap-documents/app-pdf-form-editor) provides
+the browser bootstrap and webpack configuration (MIT, see web/LICENSE).
+The ABAP runs in the tab using an in-memory database. OpenUI5 loads from
+its CDN. Use sample data and download any results before refreshing.
+
+With Node.js 22 and Git installed, run the following from the repository root.
+
+```sh
+cd web
+npm ci
+npm run build
+npx playwright install chromium
+npm test
+npm run serve
+```
