@@ -34,9 +34,8 @@ try {
   await page.setInputFiles("#xml",{name:"invoice.xml",mimeType:"application/xml",buffer:content});
   await page.locator("#amount").filter({hasText:"XML ·"}).waitFor();
   await page.fill("#reference","1;2;450.00");
-  await page.selectOption("#language","Deutsch");
   await click("Compare lines");
-  assert.match(await page.locator("#result").innerText(),/Nettobetrag|fehlt/);
+  assert.match(await page.locator("#result").innerText(),/Net amount|Missing/);
   await page.evaluate(app => sessionStorage.setItem("adoc.transfer." + app, JSON.stringify({
     project: {name: "Smoke"}, title: "Smoke", buyer: "Example", number: "42", rows: "Pump;2;", source: "Hello", until: Date.now()+60000
   })), "z2ui5_cl_einv_viewer");

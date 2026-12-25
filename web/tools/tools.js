@@ -94,10 +94,9 @@ function parseLines(raw){
 }
 el("reference").oninput=()=>el("result").textContent="";
 el("linecheck").onclick=()=>{
- const de=el("language").value==="Deutsch",out=el("result");
- const t=(en,ger)=>de?ger:en;
+ const out=el("result");
  if(!model||!model.lines.length||!el("reference").value.trim()||el("reference").value.length>100000){
-   out.textContent=t("Load XML and reference lines.","XML und Vergleichspositionen laden.");return;
+   out.textContent="Load XML and reference lines.";return;
  }
  const problems=[],indexed=new Map(),seen=new Set();
  const quantity=raw=>{
@@ -105,20 +104,20 @@ el("linecheck").onclick=()=>{
    return /^-?\d+(?:\.\d+)?$/.test(s)?s.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"").replace(/^0+(?=\d)/,""):null;
  };
  for(const row of model.lines){
-   if(!row.id||indexed.has(row.id))problems.push(t("Missing or repeated XML ID","Fehlende oder doppelte XML-ID")+" "+row.id);
+   if(!row.id||indexed.has(row.id))problems.push("Missing or repeated XML ID "+row.id);
    indexed.set(row.id,row);
  }
  for(const line of el("reference").value.trim().split(/\r?\n/)){
    const parts=line.split(";").map(v=>v.trim()),[id,q,value]=parts;
    if(parts.length!==3||!id||seen.has(id)||quantity(q)==null||cents(value)==null){
-     problems.push(t("Invalid or repeated row","Ungültige oder doppelte Zeile")+" "+line);continue;
+     problems.push("Invalid or repeated row "+line);continue;
    }
    seen.add(id);
    const item=indexed.get(id);
-   if(!item){problems.push(id+" · "+t("Missing in XML","fehlt im XML"));continue}
-   if(quantity(q)!==quantity(item.quantity))problems.push(id+" · "+t("Quantity","Menge")+" "+q+" → "+item.quantity);
-   if(cents(value)!==cents(item.net))problems.push(id+" · "+t("Net amount","Nettobetrag")+" "+value+" → "+item.net);
+   if(!item){problems.push(id+" · Missing in XML");continue}
+   if(quantity(q)!==quantity(item.quantity))problems.push(id+" · Quantity "+q+" → "+item.quantity);
+   if(cents(value)!==cents(item.net))problems.push(id+" · Net amount "+value+" → "+item.net);
  }
- for(const id of indexed.keys())if(!seen.has(id))problems.push(id+" · "+t("Missing in reference","fehlt in der Referenz"));
- out.textContent=problems.join("\n")||t("IDs, quantities and net amounts agree. Check currency and units separately.","IDs, Mengen und Nettobeträge stimmen überein. Währung und Einheiten separat prüfen.");
+ for(const id of indexed.keys())if(!seen.has(id))problems.push(id+" · Missing in reference");
+ out.textContent=problems.join("\n")||"IDs, quantities and net amounts agree. Check currency and units separately.";
 };
