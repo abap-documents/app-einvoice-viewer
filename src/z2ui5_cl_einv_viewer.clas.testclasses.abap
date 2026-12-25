@@ -9,7 +9,8 @@ ENDCLASS.
 
 CLASS ltcl_app IMPLEMENTATION.
   METHOD example.
-    DATA(app) = NEW z2ui5_cl_einv_viewer( ).
+    DATA app TYPE REF TO z2ui5_cl_einv_viewer.
+    CREATE OBJECT app TYPE z2ui5_cl_einv_viewer.
     app->example( ).
     app->mv_type = `Success`.
     app->refresh( ).
@@ -19,9 +20,19 @@ CLASS ltcl_app IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = app->invoice_xml( app->raw ) exp = app->raw ).
   ENDMETHOD.
   METHOD missing_unit.
-    DATA(app) = NEW z2ui5_cl_einv_viewer( ).
-    DATA(invoice) = zabapdoc_cl_adoc_einv_demo=>invoice( ).
-    CLEAR invoice-t_line[ 1 ]-unit.
+    DATA app TYPE REF TO z2ui5_cl_einv_viewer.
+    CREATE OBJECT app TYPE z2ui5_cl_einv_viewer.
+    DATA invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    invoice = zabapdoc_cl_adoc_einv_demo=>invoice( ).
+    FIELD-SYMBOLS <temp1> LIKE LINE OF invoice-t_line.
+    DATA temp2 LIKE sy-tabix.
+    temp2 = sy-tabix.
+    READ TABLE invoice-t_line INDEX 1 ASSIGNING <temp1>.
+    sy-tabix = temp2.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    CLEAR <temp1>-unit.
     app->raw = zabapdoc_cl_adoc_einv=>write( invoice = invoice profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
     app->refresh( ).
     cl_abap_unit_assert=>assert_not_initial( app->mt_findings ).
