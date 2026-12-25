@@ -2,7 +2,7 @@
 
 ## 0.6.0
 
-English only. The line comparison on the tools page reports in English and has no language selection, its heading is "Invoice lines", and the tools menu has no Deutsch button and no German texts. Its HTML link opens the email frame of the Text Block Editor.
+English only. The line comparison on the tools page reports in English and has no language selection, its heading is "Invoice lines", and the tools menu has no language button and no German texts. Its HTML link opens the email frame of the Text Block Editor.
 
 ## 0.5.0
 
