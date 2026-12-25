@@ -95,6 +95,10 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
 
   METHOD refresh.
     CLEAR: mt_items, mt_findings.
+    IF raw IS INITIAL.
+      " after an upload that could not be read, or an empty file
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `No invoice is loaded. Open an XML or PDF file or choose Example.`.
+    ENDIF.
     DATA(invoice) = zabapdoc_cl_adoc_einv=>read( raw ).
     mt_findings = zabapdoc_cl_adoc_einv=>validate( raw ).
     mv_xml = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( raw ).

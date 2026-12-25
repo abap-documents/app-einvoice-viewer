@@ -6,6 +6,10 @@ English only. The line comparison on the tools page reports in English and has n
 
 The PDF reading on the tools page finds the printed amount by the label "Amount due" only. It no longer reads the German labels; enter the amount by hand for such a PDF.
 
+Validate, Review PDF and the filter say "No invoice is loaded. Open an XML or PDF file or choose Example." when nothing is loaded - after an upload that could not be read, or for an empty file. They reported "XML_READER_ERROR - the document is not well-formed XML ... BOM / charset detection failed" for a document that was not there.
+
+The tools package is taken at the commit where the menu also opens with the Option key of a Mac (Option+M, Z and Y arrive there as µ, Ω and ¥), where `adoc-app-deps` stops when `package.json` and `web/package.json` name it at different commits, and where the unit tests no longer run the copy of `src` a page build left in `.deps`.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered invoice.xml in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
