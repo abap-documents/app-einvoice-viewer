@@ -4,6 +4,8 @@
 
 English only. The line comparison on the tools page reports in English and has no language selection, its heading is "Invoice lines", and the tools menu has no language button and no German texts. Its HTML link opens the email frame of the Text Block Editor.
 
+The PDF reading on the tools page finds the printed amount by the label "Amount due" only. It no longer reads the German labels; enter the amount by hand for such a PDF.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered invoice.xml in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
