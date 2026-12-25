@@ -75,7 +75,7 @@ el("read").onclick=async()=>{
    const raw=content.items.map(x=>x.str+(x.hasEOL?"\n":" ")).join("");
    rows.push(...parseLines(raw));
    const text=content.items.map(x=>x.str).join(" ");
-   for(const match of text.matchAll(/\b(?:amount due|zahlbetrag|zu zahlen)\s*[:=]?\s*(?:EUR|€)?\s*(-?(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2})(?!\d)/gi)){
+   for(const match of text.matchAll(/\bamount due\s*[:=]?\s*(?:EUR|€)?\s*(-?(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2})(?!\d)/gi)){
     const v=match[1];
     values.push(v.slice(0,-3).replace(/[.,]/g,"")+"."+v.slice(-2));
    }
