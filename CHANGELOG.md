@@ -12,6 +12,10 @@ The tools package is taken at the commit where the menu also opens with the Opti
 
 Built with abap-einvoice 0.7.0: invoices with white space around their values, UBL dates with a time zone and notes between two hashes are read as they are. The PDF reader of abap-pdf 0.11.0 also opens attachments in ASCII85 or hex.
 
+An invoice in another encoding than UTF-8 is read and validated. It was refused with "INVALID_UTF8 - the bytes are no valid UTF-8" because its source could not be shown; now only the Source XML panel says so, and Invoice XML downloads the original file.
+
+The header names every credit note type of EN 16931 a credit note, a self-billed (261) or factored (396) one too. It read "Invoice" for all of them but 381.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered invoice.xml in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
