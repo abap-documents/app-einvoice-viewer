@@ -5,9 +5,9 @@ CLASS z2ui5_cl_einv_viewer DEFINITION PUBLIC FINAL CREATE PUBLIC.
     DATA mv_status TYPE string.
     DATA mv_type TYPE string.
     TYPES: BEGIN OF ty_row,
-             item TYPE string,
+             item     TYPE string,
              quantity TYPE string,
-             amount TYPE string,
+             amount   TYPE string,
            END OF ty_row.
     DATA mt_items TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
     DATA mt_findings TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
@@ -24,11 +24,27 @@ CLASS z2ui5_cl_einv_viewer DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PROTECTED SECTION.
     DATA client TYPE REF TO z2ui5_if_client.
     DATA raw TYPE xstring.
+
     METHODS example.
+    METHODS invalid_example.
     METHODS refresh.
+    METHODS filter_findings.
+    METHODS review_pdf RETURNING VALUE(result) TYPE xstring.
     METHODS view_display.
-    METHODS download IMPORTING content TYPE xstring mime TYPE string filename TYPE string.
-    METHODS invoice_xml IMPORTING content TYPE xstring RETURNING VALUE(result) TYPE xstring.
+
+    METHODS download
+      IMPORTING
+        content  TYPE xstring
+        mime     TYPE string
+        filename TYPE string.
+
+    METHODS document_title
+      IMPORTING type_code     TYPE string
+      RETURNING VALUE(result) TYPE string.
+
+    METHODS invoice_xml
+      IMPORTING content       TYPE xstring
+      RETURNING VALUE(result) TYPE xstring.
 ENDCLASS.
 
 CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
@@ -40,45 +56,28 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
           example( ).
         ENDIF.
         IF event = `INVALID`.
-          DATA(sample) = zabapdoc_cl_adoc_einv_demo=>invoice( ).
-          CLEAR sample-t_line[ 1 ]-unit.
-          raw = zabapdoc_cl_adoc_einv=>write( invoice = sample profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+          invalid_example( ).
         ENDIF.
         IF event = `UPLOAD`.
           IF strlen( mv_upload ) > 14000000.
             RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `Choose a file smaller than 10 MB.`.
           ENDIF.
-          raw = z2ui5_cl_utk_util_context=>conv_get_xstring_by_data_uri( mv_upload ).
-          raw = invoice_xml( raw ).
+          raw = invoice_xml( z2ui5_cl_utk_util_context=>conv_get_xstring_by_data_uri( mv_upload ) ).
         ENDIF.
-        mv_type = `Success`.
         " Downloads always use the current input, even without a prior preview.
         refresh( ).
         IF event = `REPORT`.
-          DATA(pdf) = zabapdoc_cl_adoc_pdf=>create( ).
-          DATA(layout) = NEW zabapdoc_cl_adoc_pdf_layout( pdf ).
-          layout->set_font( font = pdf->font( ) size = 10 ).
-          layout->text( `Invoice review / abap-einvoice rules` )->text( mv_header )->text( mv_status )->text( mv_totals )->text( |Due { mv_due } { mv_unit }| ).
-          LOOP AT mt_findings INTO DATA(f).
-            layout->text( |{ f-severity } { f-rule } { f-term } { f-path }| )->text( f-text ).
-          ENDLOOP.
-          layout->finish( ).
-          download( content = pdf->render( ) mime = `application/pdf` filename = `review.pdf` ).
+          download( content  = review_pdf( )
+                    mime     = `application/pdf`
+                    filename = `review.pdf` ).
         ENDIF.
-        IF raw IS NOT INITIAL.
-          IF event = `XML`.
-            download( content = raw
-                      mime = `application/xml` filename = `invoice.xml` ).
-          ENDIF.
+        IF event = `XML`.
+          download( content  = raw
+                    mime     = `application/xml`
+                    filename = `invoice.xml` ).
         ENDIF.
-        IF mv_filter IS NOT INITIAL.
-          LOOP AT mt_findings INTO DATA(hit).
-            DATA(search) = |{ hit-severity } { hit-rule } { hit-term } { hit-path } { hit-text }|.
-            IF search NS mv_filter.
-              DELETE mt_findings.
-            ENDIF.
-          ENDLOOP.
-        ENDIF.
+        " The filter narrows the displayed findings only, the report above has them all.
+        filter_findings( ).
       CATCH cx_root INTO DATA(error).
         mv_type = `Error`.
         mv_status = error->get_text( ).
@@ -90,7 +89,53 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
 
   METHOD example.
     raw = zabapdoc_cl_adoc_einv=>write( invoice = zabapdoc_cl_adoc_einv_demo=>invoice( )
-                                         profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+                                        profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+  ENDMETHOD.
+
+  METHOD invalid_example.
+    DATA(sample) = zabapdoc_cl_adoc_einv_demo=>invoice( ).
+    READ TABLE sample-t_line INDEX 1 ASSIGNING FIELD-SYMBOL(<line>).
+    IF sy-subrc = 0.
+      CLEAR <line>-unit.
+    ENDIF.
+    raw = zabapdoc_cl_adoc_einv=>write( invoice = sample
+                                        profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+  ENDMETHOD.
+
+  METHOD filter_findings.
+    IF mv_filter IS INITIAL.
+      RETURN.
+    ENDIF.
+    DATA(findings) = mt_findings.
+    CLEAR mt_findings.
+    LOOP AT findings INTO DATA(finding).
+      IF |{ finding-severity } { finding-rule } { finding-term } { finding-path } { finding-text }| CS mv_filter.
+        INSERT finding INTO TABLE mt_findings.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD review_pdf.
+    DATA(pdf) = zabapdoc_cl_adoc_pdf=>create( ).
+    DATA(layout) = NEW zabapdoc_cl_adoc_pdf_layout( pdf ).
+    layout->set_font( font = pdf->font( )
+                      size = 10 ).
+    layout->text( `Invoice review / abap-einvoice rules` )->text( mv_header )->text( mv_status )->text( mv_totals )->text( |Due { mv_due } { mv_unit }| ).
+    LOOP AT mt_findings INTO DATA(finding).
+      layout->text( |{ finding-severity } { finding-rule } { finding-term } { finding-path }| )->text( finding-text ).
+    ENDLOOP.
+    layout->finish( ).
+    result = pdf->render( ).
+  ENDMETHOD.
+
+  METHOD document_title.
+    CASE type_code.
+      WHEN `81` OR `83` OR `261` OR `262` OR `296` OR `308` OR `381` OR `396` OR `420` OR `458` OR `532`.
+        " the credit note types of EN 16931, UNTDID 1001
+        result = `Credit note`.
+      WHEN OTHERS.
+        result = `Invoice`.
+    ENDCASE.
   ENDMETHOD.
 
   METHOD refresh.
@@ -101,17 +146,22 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
     ENDIF.
     DATA(invoice) = zabapdoc_cl_adoc_einv=>read( raw ).
     mt_findings = zabapdoc_cl_adoc_einv=>validate( raw ).
-    mv_xml = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( raw ).
-    mv_header = |{ COND string( WHEN invoice-type_code = `381` THEN `Credit note` ELSE `Invoice` ) } { invoice-number } / { invoice-issue_date DATE = ISO }|.
+    TRY.
+        mv_xml = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( raw ).
+      CATCH z2ui5_cx_utk_util_error.
+        " the reader follows the encoding the XML declares, this panel does not
+        mv_xml = `The source is shown for UTF-8 files only. Invoice XML downloads the original file.`.
+    ENDTRY.
+    mv_header = |{ document_title( invoice-type_code ) } { invoice-number } / { invoice-issue_date DATE = ISO }|.
     mv_seller = invoice-seller-name.
     mv_buyer = invoice-buyer-name.
     mv_due = |{ invoice-totals-due DECIMALS = 2 }|.
     mv_unit = invoice-currency.
     mv_totals = |Net { invoice-totals-net_total DECIMALS = 2 } / VAT { invoice-totals-vat_total DECIMALS = 2 } / Gross { invoice-totals-gross_total DECIMALS = 2 } { invoice-currency }|.
     LOOP AT invoice-t_line INTO DATA(item).
-      INSERT VALUE #( item = |{ item-id }  { item-name }|
+      INSERT VALUE #( item     = |{ item-id }  { item-name }|
                       quantity = |{ item-quantity STYLE = SIMPLE } { item-unit }|
-                      amount = |{ item-net_amount DECIMALS = 2 } { invoice-currency }| ) INTO TABLE mt_items.
+                      amount   = |{ item-net_amount DECIMALS = 2 } { invoice-currency }| ) INTO TABLE mt_items.
     ENDLOOP.
     DATA(errors) = 0.
     LOOP AT mt_findings TRANSPORTING NO FIELDS WHERE severity = `ERROR`.
@@ -122,15 +172,14 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD download.
-    DATA(uri) = |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }|.
-    client->follow_up_action( val = z2ui5_if_client=>cs_event-download_b64_file
-                              t_arg = VALUE string_table( ( uri ) ( filename ) ) ).
+    client->follow_up_action( val   = z2ui5_if_client=>cs_event-download_b64_file
+                              t_arg = VALUE string_table( ( |data:{ mime };base64,{ z2ui5_cl_utk_util_context=>conv_encode_x_base64( content ) }| )
+                                                          ( filename ) ) ).
   ENDMETHOD.
 
   METHOD invoice_xml.
-    DATA prefix TYPE x LENGTH 5.
-    prefix = content.
-    IF prefix <> '255044462D'.
+    " %PDF-
+    IF xstrlen( content ) < 5 OR content(5) <> '255044462D'.
       result = content.
       RETURN.
     ENDIF.
@@ -152,30 +201,19 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD view_display.
-    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA node TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA body TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA grid TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA left TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA right TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA list TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA cell TYPE REF TO z2ui5_cl_ui5_view_builder.
-
-    view = z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc`
+    DATA(view) = z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc`
         )->a( n = `xmlns` v = `sap.m`
         )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
         )->a( n = `xmlns:l` v = `sap.ui.layout`
         )->a( n = `xmlns:z2ui5` v = `z2ui5.cc`
         )->a( n = `displayBlock` v = `true`
         )->a( n = `height` v = `100%` ).
-    page = view->ele( `Page`
+    DATA(page) = view->ele( `Page`
         )->a( n = `title` v = `E-Invoice Viewer`
         )->a( n = `showNavButton` b = client->check_app_prev_stack( )
         )->a( n = `navButtonPress` v = client->_event_nav_app_leave( ) ).
-    node = page->ele( `subHeader` ).
-    bar = node->ele( `OverflowToolbar` ).
+    DATA(node) = page->ele( `subHeader` ).
+    DATA(bar) = node->ele( `OverflowToolbar` ).
     bar->tag( `Button`
         )->a( n = `text` v = `Example`
         )->a( n = `press` v = client->_event( `EXAMPLE` )
@@ -203,21 +241,21 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
     bar->tag( `Link` )->a( n = `text` v = `Studio` )->a( n = `href` v = `https://abap-documents.github.io/app-document-studio/` )->a( n = `target` v = `_blank` ).
     bar->tag( `Link` )->a( n = `text` v = `Docs` )->a( n = `href` v = `https://abap-documents.github.io/docs/` )->a( n = `target` v = `_blank` ).
     bar->tag( `Link` )->a( n = `text` v = `Compare totals` )->a( n = `href` v = `https://abap-documents.github.io/app-einvoice-viewer/tools.html` )->a( n = `target` v = `_blank` ).
-    body = page->ele( `VBox`
+    DATA(body) = page->ele( `VBox`
         )->a( n = `class` v = `sapUiResponsiveContentPadding` ).
     body->tag( `MessageStrip`
         )->a( n = `text` v = client->_bind( mv_status )
         )->a( n = `type` v = client->_bind( mv_type )
         )->a( n = `showIcon` v = `true`
         )->a( n = `class` v = `sapUiSmallMarginBottom` ).
-    grid = body->ele( n = `Grid` ns = `l`
+    DATA(grid) = body->ele( n = `Grid` ns = `l`
         )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
         )->a( n = `hSpacing` v = `1`
         )->a( n = `vSpacing` v = `1`
         )->a( n = `containerQuery` v = `true` ).
-    left = grid->ele( `Panel`
+    DATA(left) = grid->ele( `Panel`
         )->a( n = `headerText` v = `Document` ).
-    right = grid->ele( `Panel`
+    DATA(right) = grid->ele( `Panel`
         )->a( n = `headerText` v = `Validation findings` ).
     left->tag( `Title`
         )->a( n = `text` v = client->_bind( mv_header )
@@ -247,13 +285,13 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
         )->a( n = `text` v = client->_bind( mv_totals )
         )->a( n = `class` v = `sapUiSmallMarginTop` ).
     right->tag( `SearchField` )->a( n = `value` v = client->_bind( mv_filter ) )->a( n = `placeholder` v = `Severity, rule, term or path` )->a( n = `search` v = client->_event( `RUN` ) ).
-    list = right->ele( `Table`
+    DATA(list) = right->ele( `Table`
         )->a( n = `items` v = client->_bind( mt_findings )
         )->a( n = `noDataText` v = `No matching findings`
         )->a( n = `growing` v = `true`
         )->a( n = `growingThreshold` v = `30` ).
     node = list->ele( `columns` ).
-    cell = node->ele( `Column` ).
+    DATA(cell) = node->ele( `Column` ).
     cell->tag( `Text`
         )->a( n = `text` v = `Explanation` ).
     cell = node->ele( `Column`

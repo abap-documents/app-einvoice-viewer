@@ -33,6 +33,11 @@ try {
   await page.goto(url+"tools.html");
   await page.setInputFiles("#xml",{name:"invoice.xml",mimeType:"application/xml",buffer:content});
   await page.locator("#amount").filter({hasText:"XML ·"}).waitFor();
+  const due=/[\d.]+/.exec(await page.locator("#amount").innerText())[0];
+  await page.fill("#printed",due);
+  assert.match(await page.locator("#diff").innerText(),/Amounts match/);
+  await page.fill("#printed","1"+due);
+  assert.match(await page.locator("#diff").innerText(),/Printed minus XML/);
   await page.fill("#reference","1;2;450.00");
   await click("Compare lines");
   assert.match(await page.locator("#result").innerText(),/Net amount|Missing/);
