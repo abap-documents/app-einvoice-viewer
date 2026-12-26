@@ -23,10 +23,18 @@ function compare(){
  el("diff").textContent=delta===0n?" Amounts match":" Printed minus XML in hundredths = "+delta;
 }
 el("printed").oninput=compare;
+// the encoding an XML file names for itself, or the one its first bytes show
+function decode(data){
+ const [a,b]=data,head=new TextDecoder("latin1").decode(data.slice(0,200));
+ const named=/^<\?xml[^>]*?encoding\s*=\s*["']([\w.:-]+)/.exec(head)?.[1]||"utf-8";
+ const name=a===0xff&&b===0xfe||a===0x3c&&b===0?"utf-16le":a===0xfe&&b===0xff||a===0&&b===0x3c?"utf-16be":/^(utf-16|ucs-2)/i.test(named)?"utf-8":named;
+ return new TextDecoder(name).decode(data);
+}
 el("xml").onchange=async e=>{
  model=null;el("result").textContent="";el("json").disabled=true;el("duplicate").textContent="";due=undefined;compare();el("source").value="";el("amount").textContent="No amount";
  const file=e.target.files[0];if(!file||file.size>10000000)return say("Choose XML under 10 MB.");
- const data=await file.text();
+ let data;
+ try{data=decode(new Uint8Array(await file.arrayBuffer()))}catch{return say("Unsupported encoding or unreadable file.")}
  if(/<!DOCTYPE/i.test(data))return say("Unsupported document type.");
  const doc=new DOMParser().parseFromString(data,"application/xml");
  const find=name=>Array.from(doc.getElementsByTagNameNS("*",name));

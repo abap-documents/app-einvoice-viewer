@@ -1,7 +1,7 @@
 {
   "name": "app-einvoice-viewer",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "E-Invoice Viewer",
   "scripts": {
     "prepare:deps": "adoc-app-deps",

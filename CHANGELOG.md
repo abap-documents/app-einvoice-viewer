@@ -1,5 +1,11 @@
 # Changes
 
+## 0.6.1
+
+Compare totals reads an XML file in the encoding the file names. An invoice in ISO-8859-1 lost its umlauts, also in the JSON download, and two suppliers such as "Müller" and "Möller" with the same invoice number were reported as a possible duplicate.
+
+Built with abap-einvoice 0.7.1 and abap-pdf 0.11.1.
+
 ## 0.6.0
 
 English only. The line comparison on the tools page reports in English and has no language selection, its heading is "Invoice lines", and the tools menu has no language button and no German texts. Its HTML link opens the email frame of the Text Block Editor.

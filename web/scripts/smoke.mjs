@@ -41,6 +41,16 @@ try {
   await page.fill("#reference","1;2;450.00");
   await click("Compare lines");
   assert.match(await page.locator("#result").innerText(),/Net amount|Missing/);
+  // An XML file is read in the encoding it names: two suppliers stay two suppliers.
+  const latin=name=>Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><Invoice xmlns:a="a" xmlns:b="b"><b:ID>1</b:ID><a:AccountingSupplierParty><b:Name>'+name+'</b:Name></a:AccountingSupplierParty><a:LegalMonetaryTotal><b:PayableAmount currencyID="EUR">1.00</b:PayableAmount></a:LegalMonetaryTotal></Invoice>',"latin1");
+  for(const name of ["M\u00fcller","M\u00f6ller"]){
+    await page.setInputFiles("#xml",{name:"latin.xml",mimeType:"application/xml",buffer:latin(name)});
+    await page.waitForFunction(name=>document.querySelector("#source").value.includes(">"+name+"<"),name);
+    assert.equal(await page.locator("#duplicate").innerText(),"");
+  }
+  await page.setInputFiles("#xml",[]);
+  await page.setInputFiles("#xml",{name:"latin.xml",mimeType:"application/xml",buffer:latin("M\u00fcller")});
+  await page.getByText("Possible duplicate",{exact:false}).waitFor();
   await page.evaluate(app => sessionStorage.setItem("adoc.transfer." + app, JSON.stringify({
     project: {name: "Smoke"}, title: "Smoke", buyer: "Example", number: "42", rows: "Pump;2;", source: "Hello", until: Date.now()+60000
   })), "z2ui5_cl_einv_viewer");
