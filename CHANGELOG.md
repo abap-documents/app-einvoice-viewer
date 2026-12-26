@@ -16,6 +16,8 @@ An invoice in another encoding than UTF-8 is read and validated. It was refused 
 
 The header names every credit note type of EN 16931 a credit note, a self-billed (261) or factored (396) one too. It read "Invoice" for all of them but 381.
 
+The check reports more: an impossible month, a UBL invoice with the type of a credit note, a required number that is missing. VATEX codes in lower case are accepted.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered invoice.xml in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
