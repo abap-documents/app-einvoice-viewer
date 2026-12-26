@@ -18,8 +18,8 @@ own package. The links point to the revisions used for verification.
 
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
 - [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
-- [abap-einvoice](https://github.com/abap-documents/abap-einvoice/tree/288297592800784e25571c2d1a8ca217858141eb)
-- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/8d6cb3a72404c693c792ce91aa4be02f9ce516f6)
+- [abap-einvoice](https://github.com/abap-documents/abap-einvoice/tree/1af9db4b7bcff1bec171042026bcdfd4ca6aaf46)
+- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/c6ebbd0f4ee6f9d666b7762f21654d323853fd18)
 
 Open `?app_start=z2ui5_cl_einv_viewer` on your abap2UI5 endpoint.
 Choose **Example** to replace the current work with the sample. Edits live
