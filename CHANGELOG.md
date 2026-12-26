@@ -10,6 +10,8 @@ Validate, Review PDF and the filter say "No invoice is loaded. Open an XML or PD
 
 The tools package is taken at the commit where the menu also opens with the Option key of a Mac (Option+M, Z and Y arrive there as µ, Ω and ¥), where `adoc-app-deps` stops when `package.json` and `web/package.json` name it at different commits, and where the unit tests no longer run the copy of `src` a page build left in `.deps`.
 
+Built with abap-einvoice 0.7.0: invoices with white space around their values, UBL dates with a time zone and notes between two hashes are read as they are. The PDF reader of abap-pdf 0.11.0 also opens attachments in ASCII85 or hex.
+
 ## 0.5.0
 
 Add an explicit return option for the most recently rendered invoice.xml in a Studio session. Use Preview first. The ordinary snapshot stays available without the file.
