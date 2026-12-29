@@ -65,14 +65,23 @@ el("xml").onchange=async e=>{
  el("source").value=data;say("");compare();
 };
 const seen=new Set();
+// PDF.js keeps a failed load of its worker for good: it starts only when the file is there.
+const worker=new URL("./pdf.worker.js",location.href).href;
+let reader;
+const loadReader=async()=>{
+ if(!(await fetch(worker)).ok)throw Error();
+ const pdf=await import("./pdf.js");
+ pdf.GlobalWorkerOptions.workerSrc=worker;
+ return pdf;
+};
 el("read").onclick=async()=>{
  const file=el("pdf").files[0];
  let task;
  try{
   el("printed").value="";compare();
   if(!file||file.size>10000000)throw Error();
-  const pdf=await import("./pdf.js");
-  pdf.GlobalWorkerOptions.workerSrc=new URL("./pdf.worker.js",location.href).href;
+  const pdf=reader||=await loadReader().catch(()=>null);
+  if(!pdf)return say("The PDF reader could not be loaded. Check the connection and try again.");
   task=pdf.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
   task.onPassword=()=>task.destroy();
   const doc=await task.promise;

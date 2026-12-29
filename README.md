@@ -19,8 +19,8 @@ own package. The links point to the revisions used for verification.
 
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5/tree/24a7703b76542c03cdf1b88826843f39f2b34adf)
 - [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit/tree/c5ce28796af47fb71d4bfbec6ece95b40ee49ef9)
-- [abap-einvoice](https://github.com/abap-documents/abap-einvoice/tree/7a7e9f77cb7de1fb05c9c5b2bef984bfc271e27f)
-- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/102bad8a63d760636ab20a647b05bebbac5d7a75)
+- [abap-einvoice](https://github.com/abap-documents/abap-einvoice/tree/253189d78b3c0f5e661b4128c4cdfd7aa47c928d)
+- [abap-pdf](https://github.com/abap-documents/abap-pdf/tree/c84a938338d72664c715f0c402f4db3a1c7a5c2c)
 
 Open `?app_start=z2ui5_cl_einv_viewer` on your abap2UI5 endpoint.
 Choose **Example** to replace the loaded invoice with the sample. The invoice
@@ -54,7 +54,9 @@ of comments because the compatibility check reads it as JSON. The rules set to
 The browser bootstrap is adapted from the
 [PDF editor](https://github.com/abap-documents/app-pdf-form-editor) (MIT, see web/LICENSE).
 The ABAP runs in the tab using an in-memory database. OpenUI5 loads from
-its CDN. Use sample data and download any results before refreshing.
+its CDN. Use sample data and download any results before refreshing. The demo reads
+XML files up to 500 KB and PDF files up to 5 MB; the page stands still while a large one is read,
+about half a minute for 300 lines. In SAP the limit is 10 MB.
 
 With Node.js 22 and Git installed, run the following from the repository root.
 

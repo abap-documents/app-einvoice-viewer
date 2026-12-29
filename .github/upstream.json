@@ -9,11 +9,11 @@
   },
   "abap-einvoice": {
     "url": "https://github.com/abap-documents/abap-einvoice",
-    "commit": "7a7e9f77cb7de1fb05c9c5b2bef984bfc271e27f"
+    "commit": "253189d78b3c0f5e661b4128c4cdfd7aa47c928d"
   },
   "abap-pdf": {
     "url": "https://github.com/abap-documents/abap-pdf",
-    "commit": "102bad8a63d760636ab20a647b05bebbac5d7a75"
+    "commit": "c84a938338d72664c715f0c402f4db3a1c7a5c2c"
   },
   "sap": {
     "url": "https://github.com/abapedia/steampunk-2305-api-intersect-702",
