@@ -48,6 +48,23 @@ try {
   await page.fill("#reference","1;2;450.00");
   await click("Compare lines");
   assert.match(await page.locator("#result").innerText(),/Net amount|Missing/);
+  // Without a connection the PDF reader is missing, not the amount, and the next try works.
+  const print='BT /F1 12 Tf 50 700 Td (Amount due: 12.50) Tj ET';
+  const pdf={name:"print.pdf",mimeType:"application/pdf",buffer:Buffer.from(`%PDF-1.4
+1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj
+2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj
+3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>> endobj
+4 0 obj <</Length ${print.length}>> stream
+${print}
+endstream endobj
+5 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj
+trailer <</Root 1 0 R>>
+`)};
+  await page.setInputFiles("#pdf",pdf);
+  await page.context().setOffline(true);await page.click("#read");
+  await page.getByText("The PDF reader could not be loaded. Check the connection and try again.",{exact:true}).waitFor({timeout:9000});
+  await page.context().setOffline(false);await page.click("#read");
+  await page.waitForFunction(()=>document.querySelector("#printed").value==="12.50",null,{timeout:9000});
   // An XML file is read in the encoding it names: two suppliers stay two suppliers.
   const latin=name=>Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><Invoice xmlns:a="a" xmlns:b="b"><b:ID>1</b:ID><a:AccountingSupplierParty><b:Name>'+name+'</b:Name></a:AccountingSupplierParty><a:LegalMonetaryTotal><b:PayableAmount currencyID="EUR">1.00</b:PayableAmount></a:LegalMonetaryTotal></Invoice>',"latin1");
   for(const name of ["M\u00fcller","M\u00f6ller"]){
