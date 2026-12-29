@@ -24,6 +24,9 @@ CLASS z2ui5_cl_einv_viewer DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PROTECTED SECTION.
     DATA client TYPE REF TO z2ui5_if_client.
     DATA raw TYPE xstring.
+    " the invoice shown and all its findings
+    DATA checked TYPE xstring.
+    DATA findings TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
 
     METHODS example.
     METHODS invalid_example.
@@ -81,7 +84,7 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
       CATCH cx_root INTO DATA(error).
         mv_type = `Error`.
         mv_status = error->get_text( ).
-        CLEAR: raw, mv_header, mv_seller, mv_buyer, mv_due, mv_unit, mv_totals, mt_findings, mt_items, mv_xml.
+        CLEAR: raw, checked, mv_header, mv_seller, mv_buyer, mv_due, mv_unit, mv_totals, mt_findings, mt_items, mv_xml.
     ENDTRY.
     CLEAR: mv_upload, mv_filename.
     view_display( ).
@@ -106,9 +109,9 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
     IF mv_filter IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(findings) = mt_findings.
+    DATA(all) = mt_findings.
     CLEAR mt_findings.
-    LOOP AT findings INTO DATA(finding).
+    LOOP AT all INTO DATA(finding).
       IF |{ finding-severity } { finding-rule } { finding-term } { finding-path } { finding-text }| CS mv_filter.
         INSERT finding INTO TABLE mt_findings.
       ENDIF.
@@ -139,7 +142,12 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD refresh.
-    CLEAR: mt_items, mt_findings.
+    IF raw IS NOT INITIAL AND raw = checked.
+      " filter, download and Validate: the invoice is the one read before
+      mt_findings = findings.
+      RETURN.
+    ENDIF.
+    CLEAR: mt_items, mt_findings, checked.
     IF raw IS INITIAL.
       " after an upload that could not be read, or an empty file
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = `No invoice is loaded. Open an XML or PDF file or choose Example.`.
@@ -169,6 +177,8 @@ CLASS z2ui5_cl_einv_viewer IMPLEMENTATION.
     ENDLOOP.
     mv_type = COND #( WHEN errors > 0 THEN `Error` WHEN mt_findings IS NOT INITIAL THEN `Warning` ELSE `Success` ).
     mv_status = |{ lines( mt_items ) } items / { errors } errors / { lines( mt_findings ) - errors } warnings (abap-einvoice rules)|.
+    checked = raw.
+    findings = mt_findings.
   ENDMETHOD.
 
   METHOD download.

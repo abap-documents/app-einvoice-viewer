@@ -2,6 +2,10 @@
 
 ## 0.6.1
 
+An invoice is read and checked once. Validate, the filter and both downloads read the whole file again each time, which took as long as opening it.
+
+The browser demo refuses an XML file over 500 KB or a PDF over 5 MB and says why. The page stood still for minutes, because the XML reader runs as JavaScript there, and a PDF of 9 MB ended in "Maximum call stack size exceeded". The limit in SAP stays at 10 MB.
+
 Compare totals reads an XML file in the encoding the file names. An invoice in ISO-8859-1 lost its umlauts, also in the JSON download, and two suppliers such as "Müller" and "Möller" with the same invoice number were reported as a possible duplicate.
 
 Built with abap-einvoice 0.7.1 and abap-pdf 0.11.1.

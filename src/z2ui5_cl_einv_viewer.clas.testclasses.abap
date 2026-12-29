@@ -8,6 +8,7 @@ CLASS ltcl_app DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
     METHODS no_invoice FOR TESTING.
     METHODS credit_note_types FOR TESTING.
     METHODS filter FOR TESTING RAISING cx_static_check.
+    METHODS read_once FOR TESTING RAISING cx_static_check.
     METHODS review_pdf FOR TESTING RAISING cx_static_check.
     METHODS short_content FOR TESTING RAISING cx_static_check.
     METHODS xml_not_utf8 FOR TESTING RAISING cx_static_check.
@@ -83,6 +84,31 @@ CLASS ltcl_app IMPLEMENTATION.
     app->mv_filter = `nothing like that`.
     app->filter_findings( ).
     cl_abap_unit_assert=>assert_initial( app->mt_findings ).
+  ENDMETHOD.
+
+  METHOD read_once.
+    " a filter narrows the list for one roundtrip, the next one has all findings again without reading the file anew
+    DATA(app) = NEW z2ui5_cl_einv_viewer( ).
+    app->invalid_example( ).
+    app->refresh( ).
+    DATA(all) = app->mt_findings.
+    cl_abap_unit_assert=>assert_not_initial( all ).
+    app->mv_filter = `nothing like that`.
+    app->filter_findings( ).
+    cl_abap_unit_assert=>assert_initial( app->mt_findings ).
+    app->mv_header = `kept`.
+    app->refresh( ).
+    cl_abap_unit_assert=>assert_equals( act = app->mt_findings
+                                        exp = all ).
+    cl_abap_unit_assert=>assert_equals( act = app->mv_header
+                                        exp = `kept` ).
+    " another invoice is read
+    app->example( ).
+    app->refresh( ).
+    cl_abap_unit_assert=>assert_equals( act = app->mv_type
+                                        exp = `Success` ).
+    cl_abap_unit_assert=>assert_differs( act = app->mv_header
+                                         exp = `kept` ).
   ENDMETHOD.
 
   METHOD review_pdf.

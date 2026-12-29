@@ -28,6 +28,13 @@ try {
   assert.ok(content.includes("Invoice"), "Unexpected export content");
   const [report]=await Promise.all([page.waitForEvent("download"),click("Review PDF")]);
   assert.ok((await fs.readFile(await report.path())).includes("%PDF"));
+  // the page would stand still for minutes: an XML file over 500 KB or a PDF over 5 MB is refused before it is read
+  for(const [name,size] of [["big.xml",600000],["big.pdf",6000000]]){
+    const asked=page.waitForEvent("dialog").then(async dialog=>{const text=dialog.message();await dialog.accept();return text});
+    await page.locator("input[type=file]").first().setInputFiles({name,mimeType:"",buffer:Buffer.alloc(size,32)});
+    assert.equal(await asked,"The browser demo reads XML files up to 500 KB and PDF files up to 5 MB. "+name+" has "+size/1000+" KB. In SAP the limit is 10 MB.");
+  }
+  await visible("3 items / 0 errors");
   await click("Invalid example");
   await page.getByText(/3 items . [1-9]/).first().waitFor();
   await page.goto(url+"tools.html");

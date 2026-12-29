@@ -54,7 +54,9 @@ of comments because the compatibility check reads it as JSON. The rules set to
 The browser bootstrap is adapted from the
 [PDF editor](https://github.com/abap-documents/app-pdf-form-editor) (MIT, see web/LICENSE).
 The ABAP runs in the tab using an in-memory database. OpenUI5 loads from
-its CDN. Use sample data and download any results before refreshing.
+its CDN. Use sample data and download any results before refreshing. The demo reads
+XML files up to 500 KB and PDF files up to 5 MB; the page stands still while a large one is read,
+about half a minute for 300 lines. In SAP the limit is 10 MB.
 
 With Node.js 22 and Git installed, run the following from the repository root.
 
